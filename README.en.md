@@ -6,6 +6,40 @@ Use a webcam or an MP4 to turn a moving person into an animated print. Hold one 
 
 > **Flashing images.** Shuffle can switch rapidly between high-contrast images.
 
+## How rendering works
+
+**GPU shaders draw the effect.** [OutputDisplay.Render()](Assets/Demo/OutputDisplay.cs) selects the renderer. [DemoView.SetImage()](Assets/Demo/DemoView.cs) hands its finished texture to Unity UI Toolkit for display.
+
+```text
+Camera / MP4 → DemoInput.TryGetFrame → DemoController.Update
+  → PresentationPipeline.Tick → RVM matte + MoveNet landmarks
+  → OutputDisplay.Present (retain the latest portrait)
+  → OutputDisplay.Render (manual selection or BeatSequence)
+  → GPU → CompositeTexture → DemoController → DemoView.SetImage
+  → UI Toolkit Image → Game view
+```
+
+### Two update rates
+
+- **When a portrait arrives**, [WindowsInference.Tick()](Assets/Demo/WindowsInference.cs) passes camera colour (RGB) and RVM coverage (A) to `Present()`. Alpha approaches zero in the background and one on the subject. MoveNet landmarks go separately to `ObserveWindows()`. [PortraitFraming](Assets/Demo/PortraitFraming.cs) smooths head and wrist motion.
+- **Every display frame**, [PresentationPipeline.Tick()](Assets/Demo/PresentationPipeline.cs) calls `Render()`. Drawing waits for the first portrait. After that, the last portrait stays available while inference runs, and `_Clock` advances the animation. [BeatSequence](Assets/Demo/BeatSequence.cs) controls shuffle timing.
+
+### Find the renderer for an effect
+
+| Range | Draw call | Artwork |
+|---|---|---|
+| 1–80 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | [Exmod.shader](Assets/Demo/Exmod.shader) passes and [Prints](Assets/Demo/Prints) functions |
+| 81–123 | [Opus EffectDirector.Tick](Assets/Opus/EffectDirector.cs) | [Opus shaders](Assets/Opus/Resources/Opus/Shaders) draw to a canvas before copying to the output |
+| 124–158 | [Sonnet EffectDirector.Render](Assets/Demo/Sonnet/EffectDirector.cs) | [Sonnet shaders](Assets/Demo/Sonnet/Resources/Sonnet) draw into the output |
+| 159–206 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | Each edition's `.shader` in [Resources](Assets/Demo/Resources) calls the matching `.hlsl` in [Prints](Assets/Demo/Prints) |
+
+### Follow effect 200, LatteArt
+
+1. Diner starts at 199, so 200 selects zero-based pass 1.
+2. The LatteArt pass in [Diner.shader](Assets/Demo/Resources/Diner.shader) pairs [VertPrint](Assets/Demo/Prints/Screen.hlsl) with [FragLatteArt](Assets/Demo/Prints/Diner.hlsl). Edit the latter to change the artwork.
+3. `Graphics.Blit` supplies the portrait as `_MainTex`. The GPU shades each pixel using brightness and alpha for foam and time for moving leaves, writing to `_compositeTexture`.
+4. [DemoController.Update()](Assets/Demo/DemoController.cs) passes the finished `CompositeTexture` to `DemoView.SetImage()`, which assigns `_compositeImage.image`. UI Toolkit displays it in the Game view.
+
 ## What the project owner asked for and what changed
 
 The original project compares how different coding agents tackle the same creative brief. This fork began with a request to run those effects together on a Windows PC with a live camera.
@@ -55,16 +89,18 @@ Different implementations of a shared name or theme from the original branches c
 
 ## Diner
 
-| No. | Effect | Motion |
-|---|---|---|
-| 199 | SunnySide | A portrait wobbles in the yolk of a fried egg. |
-| 200 | LatteArt | Milk foam draws the portrait inside a moving ring of leaves. |
-| 201 | Popcorn | Kernels leap in arcs from a red and white carton. |
-| 202 | Honeycomb | Bees dart across the subject against an amber honeycomb. |
-| 203 | SodaPop | Bubbles rise past a rippling portrait and a striped straw. |
-| 204 | SushiBar | Salmon and egg nigiri travel in opposite directions on two conveyor belts. |
-| 205 | Gelato | The top scoop of a triple cone frames the face beneath a cherry. |
-| 206 | PizzaSpin | Spinning pizza slices reveal sections of the portrait as they pull apart. |
+Edit the linked function in [Diner.hlsl](Assets/Demo/Prints/Diner.hlsl) to change the artwork. To add an effect, also append a named `Pass` in [Diner.shader](Assets/Demo/Resources/Diner.shader) and select the new function with `#pragma fragment`.
+
+| No. | Effect | Motion | Function |
+|---|---|---| --- |
+| 199 | SunnySide | A portrait wobbles in the yolk of a fried egg. | [`FragSunnySide`](Assets/Demo/Prints/Diner.hlsl#L30) |
+| 200 | LatteArt | Milk foam draws the portrait inside a moving ring of leaves. | [`FragLatteArt`](Assets/Demo/Prints/Diner.hlsl#L49) |
+| 201 | Popcorn | Kernels leap in arcs from a red and white carton. | [`FragPopcorn`](Assets/Demo/Prints/Diner.hlsl#L71) |
+| 202 | Honeycomb | Bees dart across the subject against an amber honeycomb. | [`FragHoneycomb`](Assets/Demo/Prints/Diner.hlsl#L95) |
+| 203 | SodaPop | Bubbles rise past a rippling portrait and a striped straw. | [`FragSodaPop`](Assets/Demo/Prints/Diner.hlsl#L121) |
+| 204 | SushiBar | Salmon and egg nigiri travel in opposite directions on two conveyor belts. | [`FragSushiBar`](Assets/Demo/Prints/Diner.hlsl#L146) |
+| 205 | Gelato | The top scoop of a triple cone frames the face beneath a cherry. | [`FragGelato`](Assets/Demo/Prints/Diner.hlsl#L170) |
+| 206 | PizzaSpin | Spinning pizza slices reveal sections of the portrait as they pull apart. | [`FragPizzaSpin`](Assets/Demo/Prints/Diner.hlsl#L193) |
 
 ## Workshop
 
@@ -104,28 +140,6 @@ Different implementations of a shared name or theme from the original branches c
 | 180 | Blueprint | A scanning beam reveals the figure against drafting scales. |
 | 181 | Marbling | Bands of pigment flow through the light and shade of the face. |
 | 182 | Maneki | Animated ears, whiskers and a gold bell turn the subject into a lucky cat. |
-
-## From camera to Game view
-
-**GPU shaders draw the effect.** [OutputDisplay.Render()](Assets/Demo/OutputDisplay.cs) selects the renderer. [DemoView.SetImage()](Assets/Demo/DemoView.cs) hands its finished texture to Unity UI Toolkit for display.
-
-```text
-Camera / MP4 → DemoInput.TryGetFrame → DemoController.Update
-  → PresentationPipeline.Tick → RVM matte + MoveNet landmarks
-  → OutputDisplay.Present (retain the latest portrait)
-  → OutputDisplay.Render (manual selection or BeatSequence)
-  → GPU → CompositeTexture → DemoController → DemoView.SetImage
-  → UI Toolkit Image → Game view
-```
-
-[DemoController](Assets/Demo/DemoController.cs) keeps the input preview separate from the effect. [PresentationPipeline](Assets/Demo/PresentationPipeline.cs) updates the portrait when inference completes. Rendering continues with the current portrait between updates, so bubbles and fireworks move even when the subject holds still.
-
-### Follow effect 200, LatteArt
-
-1. Diner starts at 199, so 200 selects zero-based pass 1.
-2. The LatteArt pass in [Diner.shader](Assets/Demo/Resources/Diner.shader) pairs [VertPrint](Assets/Demo/Prints/Screen.hlsl) with [FragLatteArt](Assets/Demo/Prints/Diner.hlsl). Edit the latter to change the artwork.
-3. `Graphics.Blit` supplies the portrait as `_MainTex`. The GPU shades each pixel using brightness and alpha for foam and time for moving leaves, writing to `_compositeTexture`.
-4. `CompositeTexture` exposes the active output. Astra uses [Exmod.shader](Assets/Demo/Exmod.shader). Each Codex edition has its own shader. Opus and Sonnet supply textures from their own renderers. All paths end at `_compositeImage.image`.
 
 ## Runtime and verification
 

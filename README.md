@@ -6,6 +6,45 @@ WebカメラやMP4の人物を背景から切り抜き、動きに合わせて�
 
 > **光の点滅にご注意ください。** Shuffleでは高コントラストの映像が短い間隔で切り替わります。
 
+## 仕組みと描画の担当
+
+**演出の絵を作るのはGPU上のシェーダーです。** [OutputDisplay.Render()](Assets/Demo/OutputDisplay.cs) が使う演出を決め、完成した画像を [DemoView.SetImage()](Assets/Demo/DemoView.cs) がUnityのUI Toolkitに渡します。人物認識は、どの画素が人物か、顔や手がどこにあるかを調べる役目です。
+
+```text
+Webカメラ / MP4
+  ↓ DemoInput.TryGetFrame → DemoController.Update
+PresentationPipeline.Tick
+  ↓ RVM → 人物の透明度    MoveNet → 顔・肩・手首などの座標
+OutputDisplay.Present → 最新の人物映像を保持
+  ↓
+OutputDisplay.Render → 固定選択またはBeatSequenceで演出を決定
+  ↓ GPUで描画
+CompositeTexture → DemoController → DemoView.SetImage
+  ↓
+UI Toolkit の Image → Gameビュー
+```
+
+### 映像が更新されるタイミング
+
+- **新しい人物映像が届いたとき**　Windowsでは [WindowsInference.Tick()](Assets/Demo/WindowsInference.cs) がカメラの色（RGB）とRVMの人物マスク（A）を組み合わせた画像を `Present()` に渡します。背景はAが0に近く、人物は1に近くなります。MoveNetの関節座標は別に `ObserveWindows()` に渡し、[PortraitFraming](Assets/Demo/PortraitFraming.cs) が顔や手の位置をなめらかに追います。
+- **画面を描くたび**　[PresentationPipeline.Tick()](Assets/Demo/PresentationPipeline.cs) が `Render()` を呼びます。最初の人物映像が届くまでは描画を待ちます。以降は推論中でも前回の映像を使い、新しい時刻 `_Clock` で泡などを動かします。Shuffleの切り替えは [BeatSequence](Assets/Demo/BeatSequence.cs) が担当します。
+
+### 演出のコードを探す
+
+| 番号 | 描画を指示する場所 | 絵柄を決める場所 |
+|---|---|---|
+| 1–80 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | [Exmod.shader](Assets/Demo/Exmod.shader) のパスと [Prints](Assets/Demo/Prints) の関数 |
+| 81–123 | [Opus の EffectDirector.Tick](Assets/Opus/EffectDirector.cs) | [Opus のシェーダー](Assets/Opus/Resources/Opus/Shaders) で作業用画像を描き、出力に転送 |
+| 124–158 | [Sonnet の EffectDirector.Render](Assets/Demo/Sonnet/EffectDirector.cs) | [Sonnet のシェーダー](Assets/Demo/Sonnet/Resources/Sonnet) で出力に描画 |
+| 159–206 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | [Resources](Assets/Demo/Resources) のカテゴリ名と同じ `.shader` から [Prints](Assets/Demo/Prints) の同名の `.hlsl` を呼び出す |
+
+### 例・200番 LatteArt を描くまで
+
+1. Dinerの先頭は199番です。200番を選ぶと、C#は0から数えたパス番号1を使います。
+2. [Diner.shader](Assets/Demo/Resources/Diner.shader) の `Name "LatteArt"` が、共通の頂点処理 [VertPrint](Assets/Demo/Prints/Screen.hlsl) と画素ごとの処理 [FragLatteArt](Assets/Demo/Prints/Diner.hlsl) を指定します。
+3. `Graphics.Blit` が人物映像を `_MainTex` として渡します。GPUは各画素で人物の明暗と透明度から泡の色を決め、時間で葉模様を動かし、結果を `_compositeTexture` に書き込みます。**絵柄を変えたいときは FragLatteArt を編集します。**
+4. `CompositeTexture` は完成画像を返します。[DemoController.Update()](Assets/Demo/DemoController.cs) がこれを `DemoView.SetImage()` に渡し、`_compositeImage.image` に設定します。最後にGameビューへ表示するのはUI Toolkitです。
+
 ## このフォークで依頼されたことと実装したこと
 
 原作は、複数のコーディングエージェントが同じ課題からどんな演出を作るかを比較するプロジェクトです。このフォークは、利用者がWindowsのカメラでそれらを一度に試せるようにするところから始まりました。
@@ -55,16 +94,18 @@ cd exmod
 
 ## 新作 Diner
 
-| 番号 | 演出 | 見どころ |
-|---|---|---|
-| 199 | SunnySide | フライパンで揺れる目玉焼きの黄身に顔が映る |
-| 200 | LatteArt | コーヒーの泡が人物の明暗を描き、カップの縁で葉模様が波打つ |
-| 201 | Popcorn | 赤白の容器からポップコーンが弧を描いて飛び出す |
-| 202 | Honeycomb | 琥珀色の蜂の巣を背景にミツバチが人物の前を飛び回る |
-| 203 | SodaPop | ストローを挿したソーダの中で、人物が揺れながら気泡に包まれる |
-| 204 | SushiBar | サーモンと玉子の握りが上下のレーンを逆方向に流れる |
-| 205 | Gelato | チェリーを載せた三段アイスの一番上に顔が現れる |
-| 206 | PizzaSpin | 回転するピザの各ピースが人物像を分割しながら開閉する |
+見た目を変えるには [Diner.hlsl](Assets/Demo/Prints/Diner.hlsl) の下表の関数を編集します。関数名から該当行へ移動できます。新しい演出を追加する場合は [Diner.shader](Assets/Demo/Resources/Diner.shader) の末尾にも名前付きの `Pass` を追加し、`#pragma fragment` で新しい関数を指定します。
+
+| 番号 | 演出 | 見どころ | 編集する関数 |
+|---|---|---| --- |
+| 199 | SunnySide | フライパンで揺れる目玉焼きの黄身に顔が映る | [`FragSunnySide`](Assets/Demo/Prints/Diner.hlsl#L30) |
+| 200 | LatteArt | コーヒーの泡が人物の明暗を描き、カップの縁で葉模様が波打つ | [`FragLatteArt`](Assets/Demo/Prints/Diner.hlsl#L49) |
+| 201 | Popcorn | 赤白の容器からポップコーンが弧を描いて飛び出す | [`FragPopcorn`](Assets/Demo/Prints/Diner.hlsl#L71) |
+| 202 | Honeycomb | 琥珀色の蜂の巣を背景にミツバチが人物の前を飛び回る | [`FragHoneycomb`](Assets/Demo/Prints/Diner.hlsl#L95) |
+| 203 | SodaPop | ストローを挿したソーダの中で、人物が揺れながら気泡に包まれる | [`FragSodaPop`](Assets/Demo/Prints/Diner.hlsl#L121) |
+| 204 | SushiBar | サーモンと玉子の握りが上下のレーンを逆方向に流れる | [`FragSushiBar`](Assets/Demo/Prints/Diner.hlsl#L146) |
+| 205 | Gelato | チェリーを載せた三段アイスの一番上に顔が現れる | [`FragGelato`](Assets/Demo/Prints/Diner.hlsl#L170) |
+| 206 | PizzaSpin | 回転するピザの各ピースが人物像を分割しながら開閉する | [`FragPizzaSpin`](Assets/Demo/Prints/Diner.hlsl#L193) |
 
 ## Workshop
 
@@ -104,33 +145,6 @@ cd exmod
 | 180 | Blueprint | 製図用の目盛りと走査線が人物の輪郭を描き出す |
 | 181 | Marbling | 顔の明暗に沿って色の層が流れ、マーブル模様を作る |
 | 182 | Maneki | 動く猫耳、ひげ、金の鈴を重ねる招き猫風の演出 |
-
-## カメラからGameビューまで、誰が何を描くのか
-
-**演出の絵を作るのはGPU上のシェーダーです。** [OutputDisplay.Render()](Assets/Demo/OutputDisplay.cs) が使う演出を決め、完成した画像を [DemoView.SetImage()](Assets/Demo/DemoView.cs) がUnityのUI Toolkitに渡します。人物認識は、どの画素が人物か、顔や手がどこにあるかを調べる役目です。
-
-```text
-Webカメラ / MP4
-  ↓ DemoInput.TryGetFrame → DemoController.Update
-PresentationPipeline.Tick
-  ↓ RVM → 人物の透明度    MoveNet → 顔・肩・手首などの座標
-OutputDisplay.Present → 最新の人物映像を保持
-  ↓
-OutputDisplay.Render → 固定選択またはBeatSequenceで演出を決定
-  ↓ GPUで描画
-CompositeTexture → DemoController → DemoView.SetImage
-  ↓
-UI Toolkit の Image → Gameビュー
-```
-
-[DemoController](Assets/Demo/DemoController.cs) は入力プレビューと演出用の映像を別々に扱います。[PresentationPipeline](Assets/Demo/PresentationPipeline.cs) は推論結果が届いたときに映像を更新し、その合間にも直近の映像を使って描画を進めます。これが、カメラの前で静止していても泡や花火が動く理由です。
-
-### 例・200番 LatteArt を描くまで
-
-1. Dinerの先頭は199番です。200番を選ぶと、C#は0から数えたパス番号1を使います。
-2. [Diner.shader](Assets/Demo/Resources/Diner.shader) の `Name "LatteArt"` が、共通の頂点処理 [VertPrint](Assets/Demo/Prints/Screen.hlsl) と画素ごとの処理 [FragLatteArt](Assets/Demo/Prints/Diner.hlsl) を指定します。
-3. `Graphics.Blit` が人物映像を `_MainTex` として渡します。GPUは各画素で人物の明暗と透明度から泡の色を決め、時間で葉模様を動かし、結果を `_compositeTexture` に書き込みます。**絵柄を変えたいときは FragLatteArt を編集します。**
-4. `CompositeTexture` は選択中の出力を返す窓口です。Astraは [Exmod.shader](Assets/Demo/Exmod.shader)、Codex各版はカテゴリ別のシェーダーを使います。OpusとSonnetはそれぞれ専用の描画処理が作った出力を返します。どの版も最後は `_compositeImage.image` に渡されます。
 
 ## 実行環境と検証範囲
 
