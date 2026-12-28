@@ -1,56 +1,76 @@
-# Exmod for Windows and macOS
+# Exmod ｜ 人物の動きで遊ぶ182種類の映像エフェクト
 
-This fork of [keijiro/exmod](https://github.com/keijiro/exmod) combines
-[Astra](https://github.com/keijiro/exmod/tree/6-3-astra),
-[Opus](https://github.com/keijiro/exmod/tree/opus-5-6) and
-[Sonnet](https://github.com/keijiro/exmod/tree/sonnet-5-6) with 16 new
-prints in Nocturne and Signal. The 174 entries include variations on
-the same theme from different editions.
+**日本語** · [English](README.en.md)
 
-Exmod cuts live camera or MP4 footage into animated, three-color prints.
-Open `Assets/Main.unity` in Unity 6000.7 on macOS with Metal and enter
-Play Mode. The scene uses [RVM](https://github.com/keijiro/unity-rvm-coreml)
-for matting and [MoveNet](https://github.com/keijiro/unity-movenet-coreml)
-for single-person framing and wrist tracking.
+WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作24種類を追加しました。
 
-## Running on Windows
+> **光の点滅にご注意ください。** Shuffleでは高コントラストの映像が短い間隔で切り替わります。
 
-With Python 3.11 installed, run `./Windows/setup.ps1` from PowerShell
-before the first playback and after clearing Library. It creates a
-project-local virtual environment and downloads
-[RVM MobileNetV3](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0)
-and [MoveNet Lightning](https://huggingface.co/Xenova/movenet-singlepose-lightning).
-Open Assets/Main.unity and enter Play Mode. Both models run locally on
-the CPU through ONNX Runtime. Frames travel through stdin and stdout.
+## このフォークで依頼されたことと実装したこと
 
-Build the Windows player into Builds/Nocturne under the project root.
-The executable uses Windows/inference.py and Library/InferenceEnv from
-this checkout. For a separate player directory, copy Windows beside
-the executable and run its setup script there before launching.
+原作は、複数のコーディングエージェントが同じ課題からどんな演出を作るかを比較するプロジェクトです。このフォークは、利用者がWindowsのカメラでそれらを一度に試せるようにするところから始まりました。
 
-## Playing the set
+1. **Mac向けのAstra版をWindowsで動かす。** 元の経路ではRVMがMetalを必要とし、推論が完了しないと `Present()` に映像が届かず、Gameビューに何も描かれませんでした。まず入力と描画の経路を切り分け、最終的にWindowsではONNX RuntimeでRVMとMoveNetを実行する構成にしました。macOSではCore MLとMetalの経路を維持しています。
+2. **映像が映るだけで終わらせず、元の80種類を描画する。** 入力の直接コピーを成功とせず、人物マスク、輪郭の距離場、過去フレーム、姿勢情報を使う演出を確認しました。たとえばNewsprintは明暗、Topographyは輪郭、Afterimageは履歴を使います。推論の合間にも描画を続け、ビートとアニメーションを進めます。
+3. **ブランチを切り替えずに全作品を選ぶ。** Astra 80種類にOpus 43種類とSonnet 35種類を統合。共通の入力、人物認識、時計を使い、個別選択とShuffleの両方に対応しました。
+4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
 
-Click the picture to reveal the controls. Choose All editions to shuffle
-all 174 prints, or select Astra (80), Opus (43), Sonnet (35), Codex /
-Nocturne (8) or Codex / Signal (8) to limit the deck. The last selector
-holds a print or resumes Shuffle. Changing editions starts a new deck.
-All five editions share
-the camera, RVM, MoveNet and the 120 BPM clock.
+## Windowsで起動する
 
-- The first selector lists cameras and MP4 files under `Assets/StreamingAssets`.
-  Add clips before starting playback. The selected source is remembered.
-- In the **Output** object's Inspector, **Offbeat Chance** controls the
-  probability of a cut halfway through each beat. Astra's **Palette Chance** controls
-  the probability of changing the three inks on a cut.
+Unity **6000.7.1f1**、Python **3.11**（`py` ランチャー付き）、PowerShellを使用します。初回はパッケージとモデルのダウンロードにインターネット接続が必要です。
 
-The silent clock runs at 120 BPM. Every quarter note fires. The default
-offbeat and palette probabilities are 35% and 32%. Rapid cuts and high
-contrast can produce flashing images.
+```powershell
+git clone -b windows-astra https://github.com/kumi0708/exmod.git
+cd exmod
+./Windows/setup.ps1
+```
 
-## Adding a print
+1. セットアップが終わったらUnity Hubでプロジェクトを開き、パッケージの読み込みを待ちます。
+2. `Assets/Main.unity` を開いて再生し、カメラへのアクセスを許可します。動画を使う場合は再生前にMP4を `Assets/StreamingAssets/` に置きます。
+3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Atelier** を選びます。
 
-Write a fragment function in `Assets/Demo/Prints` and give it a named pass
-in `Assets/Demo/Exmod.shader`. The passes populate both the shuffle deck and
-the selector. Use the `Contours` pass tag with value `On` for prints that
-sample the signed distance field. Shared sampling and shape functions live
-in `Prints/Screen.hlsl`. The palette table lives in `BeatSequence.cs`.
+[セットアップ](Windows/setup.ps1)は `Library/InferenceEnv` に仮想環境を作成し、[RVM MobileNetV3](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) と [MoveNet Lightning](https://huggingface.co/Xenova/movenet-singlepose-lightning) を取得します。`Library` を削除した場合は再実行してください。
+
+**Windows Player** はプロジェクト直下の `Builds/Nocturne/` など、ルートから2階層下にビルドするとプロジェクト内の推論環境を参照できます。別の場所に移す場合は実行ファイルと同じ階層に `Windows/` をコピーし、そこでセットアップを実行してください。実行ファイル単体には推論環境が含まれません。
+
+**macOS** ではMetalを使用し、同じシーンを再生します。[RVM](https://github.com/keijiro/unity-rvm-coreml) と [MoveNet](https://github.com/keijiro/unity-movenet-coreml) のCore ML版を使用するため、Windows用セットアップは不要です。
+
+## 演出を選ぶ
+
+**All editions** で全182枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
+
+| 番号 | カテゴリ | 数 | 代表例 |
+|---|---|---:|---|
+| 1–80 | [GPT-6.3 Astra](https://github.com/keijiro/exmod/tree/6-3-astra) | 80 | Newsprint、Topography、Afterimage |
+| 81–123 | [Claude Opus 5.6](https://github.com/keijiro/exmod/tree/opus-5-6) | 43 | LatticeSphere、HexFlip、CandyKnot |
+| 124–158 | [Claude Sonnet 5.6](https://github.com/keijiro/exmod/tree/sonnet-5-6) | 35 | Melt、Sticker、Badge |
+| 159–166 | [Codex / Nocturne](Assets/Demo/Prints/Nocturne.hlsl) | 8 | オーロラ、ステンドグラス、手首から走る稲妻 |
+| 167–174 | [Codex / Signal](Assets/Demo/Prints/Signal.hlsl) | 8 | 文字端末、都市の二重露光、星座 |
+| 175–182 | [Codex / Atelier](Assets/Demo/Prints/Atelier.hlsl) | 8 | 劇場、宇宙服、砂の粒子、招き猫 |
+
+原作の異なるブランチにある同名・同テーマの別実装も個別に数えています。無音の内部時計は120 BPMで、4分音符ごとに切り替わります。**Output** のInspectorで裏拍の切り替え確率（Offbeat Chance、初期値35%）とAstraの配色変更確率（Palette Chance、初期値32%）を調整できます。
+
+## 新作 Atelier
+
+| 番号 | 演出 | 見どころ |
+|---|---|---|
+| 175 | GrandDrape | 赤い緞帳が開閉し、スポットライトが人物を照らす |
+| 176 | Moonwalk | 顔の位置を追い、地球を背景に金色のバイザーへ映す |
+| 177 | Sirocco | 砂粒になった人物の一部が風に流れる |
+| 178 | Medusa | 水中で発光するクラゲが人物の前を漂う |
+| 179 | Citrus | 白く縁取った人物の後ろで柑橘の輪切りが回る |
+| 180 | Blueprint | 製図用の目盛りと走査線が人物の輪郭を描き出す |
+| 181 | Marbling | 顔の明暗に沿って色の層が流れ、マーブル模様を作る |
+| 182 | Maneki | 動く猫耳、ひげ、金の鈴を重ねる招き猫風の演出 |
+
+## 描画の仕組みと検証範囲
+
+[WindowsInference.cs](Assets/Demo/WindowsInference.cs) は640×360のフレームを標準入出力で[ローカルのPythonプロセス](Windows/inference.py)とやり取りします。CPUで人物のアルファマスクと17点の姿勢を推定し、[PresentationPipeline](Assets/Demo/PresentationPipeline.cs) と [OutputDisplay](Assets/Demo/OutputDisplay.cs) が描画を進めます。カメラ映像を外部の推論サービスには送信しません。
+
+統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。NocturneとSignalもそれぞれ追加時にライブ映像で検証しました。
+
+AtelierはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は182種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
+
+## 演出を追加するには
+
+Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Atelier.shader](Assets/Demo/Resources/Atelier.shader) にパスを追加します。

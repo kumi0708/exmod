@@ -16,7 +16,7 @@ public sealed class OutputDisplay : MonoBehaviour
     [SerializeField, HideInInspector] Shader _compositeShader = null;
     [SerializeField, HideInInspector] Shader _contourShader = null;
 
-    Material _material, _nocturne, _signal;
+    Material _material, _nocturne, _signal, _atelier;
     ContourField _contours;
     bool[] _needsContours;
     readonly PictureHistory _history = new();
@@ -43,7 +43,8 @@ public sealed class OutputDisplay : MonoBehaviour
         2 => _material.passCount,
         3 => _material.passCount + _opus.EffectCount,
         4 => First(3) + _sonnet.EffectCount,
-        _ => First(4) + _nocturne.passCount
+        5 => First(4) + _nocturne.passCount,
+        _ => First(5) + _signal.passCount
     };
     internal int Count(int bank) => bank switch
     {
@@ -52,7 +53,8 @@ public sealed class OutputDisplay : MonoBehaviour
         3 => _sonnet.EffectCount,
         4 => _nocturne.passCount,
         5 => _signal.passCount,
-        _ => First(5) + _signal.passCount
+        6 => _atelier.passCount,
+        _ => First(6) + _atelier.passCount
     };
 
     internal void SelectBank(int bank)
@@ -69,7 +71,8 @@ public sealed class OutputDisplay : MonoBehaviour
         index < First(3) ? "Opus  /  " + _opus.EffectName(index - First(2)) :
         index < First(4) ? "Sonnet  /  " + _sonnet.EffectName(index - First(3)) :
         index < First(5) ? "Codex  /  " + _nocturne.GetPassName(index - First(4)) :
-                           "Signal  /  " + _signal.GetPassName(index - First(5));
+        index < First(6) ? "Signal  /  " + _signal.GetPassName(index - First(5)) :
+                           "Atelier  /  " + _atelier.GetPassName(index - First(6));
 
     internal Texture CompositeTexture => _visible;
 
@@ -78,6 +81,7 @@ public sealed class OutputDisplay : MonoBehaviour
         _material = new Material(_compositeShader);
         _nocturne = new Material(Resources.Load<Shader>("Nocturne"));
         _signal = new Material(Resources.Load<Shader>("Signal"));
+        _atelier = new Material(Resources.Load<Shader>("Atelier"));
         _directors = new GameObject("Print directors");
         _directors.transform.SetParent(transform, false);
         _opus = _directors.AddComponent<Exmod.EffectDirector>();
@@ -156,8 +160,8 @@ public sealed class OutputDisplay : MonoBehaviour
         {
             // Keep the horizon level and leave space for foreground elements
             // instead of cutting to a new close-up on every beat.
-            var bank = pass >= First(5) ? 5 : 4;
-            var print = bank == 5 ? _signal : _nocturne;
+            var bank = pass >= First(6) ? 6 : pass >= First(5) ? 5 : 4;
+            var print = bank switch { 6 => _atelier, 5 => _signal, _ => _nocturne };
             print.SetVector("_Crop", _framing.StableCrop(now));
             print.SetVector("_Focus", _framing.Focus(now));
             print.SetVector("_Hands", _framing.Hands(now));
@@ -229,6 +233,7 @@ public sealed class OutputDisplay : MonoBehaviour
         _contours.Release();
         Destroy(_nocturne);
         Destroy(_signal);
+        Destroy(_atelier);
         Destroy(_material);
         _material = null;
     }
