@@ -16,7 +16,7 @@ public sealed class OutputDisplay : MonoBehaviour
     [SerializeField, HideInInspector] Shader _compositeShader = null;
     [SerializeField, HideInInspector] Shader _contourShader = null;
 
-    Material _material, _nocturne, _signal, _atelier, _matsuri, _workshop;
+    Material _material, _nocturne, _signal, _atelier, _matsuri, _workshop, _diner;
     ContourField _contours;
     bool[] _needsContours;
     readonly PictureHistory _history = new();
@@ -46,7 +46,8 @@ public sealed class OutputDisplay : MonoBehaviour
         5 => First(4) + _nocturne.passCount,
         6 => First(5) + _signal.passCount,
         7 => First(6) + _atelier.passCount,
-        _ => First(7) + _matsuri.passCount
+        8 => First(7) + _matsuri.passCount,
+        _ => First(8) + _workshop.passCount
     };
     internal int Count(int bank) => bank switch
     {
@@ -58,7 +59,8 @@ public sealed class OutputDisplay : MonoBehaviour
         6 => _atelier.passCount,
         7 => _matsuri.passCount,
         8 => _workshop.passCount,
-        _ => First(8) + _workshop.passCount
+        9 => _diner.passCount,
+        _ => First(9) + _diner.passCount
     };
 
     internal void SelectBank(int bank)
@@ -78,7 +80,8 @@ public sealed class OutputDisplay : MonoBehaviour
         index < First(6) ? "Signal  /  " + _signal.GetPassName(index - First(5)) :
         index < First(7) ? "Atelier  /  " + _atelier.GetPassName(index - First(6)) :
         index < First(8) ? "Matsuri  /  " + _matsuri.GetPassName(index - First(7)) :
-                           "Workshop  /  " + _workshop.GetPassName(index - First(8));
+        index < First(9) ? "Workshop  /  " + _workshop.GetPassName(index - First(8)) :
+                           "Diner  /  " + _diner.GetPassName(index - First(9));
 
     internal Texture CompositeTexture => _visible;
 
@@ -90,6 +93,7 @@ public sealed class OutputDisplay : MonoBehaviour
         _atelier = new Material(Resources.Load<Shader>("Atelier"));
         _matsuri = new Material(Resources.Load<Shader>("Matsuri"));
         _workshop = new Material(Resources.Load<Shader>("Workshop"));
+        _diner = new Material(Resources.Load<Shader>("Diner"));
         _directors = new GameObject("Print directors");
         _directors.transform.SetParent(transform, false);
         _opus = _directors.AddComponent<Exmod.EffectDirector>();
@@ -168,12 +172,20 @@ public sealed class OutputDisplay : MonoBehaviour
         {
             // Keep the horizon level and leave space for foreground elements
             // instead of cutting to a new close-up on every beat.
-            var bank = 8;
+            var bank = 9;
             while (pass < First(bank)) bank--;
             var print = bank switch
             {
-                8 => _workshop, 7 => _matsuri, 6 => _atelier, 5 => _signal, _ => _nocturne
+                9 => _diner, 8 => _workshop, 7 => _matsuri,
+                6 => _atelier, 5 => _signal, _ => _nocturne
             };
+            if (bank == 9)
+            {
+                var eyes = _framing.Pose;
+                var span = Mathf.Min(eyes[1].z, eyes[2].z) > .18f ?
+                    Mathf.Abs(eyes[1].x - eyes[2].x) : 0;
+                print.SetFloat("_EyeSpan", span);
+            }
             print.SetVector("_Crop", _framing.StableCrop(now));
             print.SetVector("_Focus", _framing.Focus(now));
             print.SetVector("_Hands", _framing.Hands(now));
@@ -248,6 +260,7 @@ public sealed class OutputDisplay : MonoBehaviour
         Destroy(_atelier);
         Destroy(_matsuri);
         Destroy(_workshop);
+        Destroy(_diner);
         Destroy(_material);
         _material = null;
     }

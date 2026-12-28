@@ -1,8 +1,8 @@
-# Exmod ｜ 人物の動きで遊ぶ198種類の映像エフェクト
+# Exmod ｜ 人物の動きで遊ぶ206種類の映像エフェクト
 
 **日本語** · [English](README.en.md)
 
-WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作40種類を追加しました。
+WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作48種類を追加しました。
 
 > **光の点滅にご注意ください。** Shuffleでは高コントラストの映像が短い間隔で切り替わります。
 
@@ -13,7 +13,7 @@ WebカメラやMP4の人物を背景から切り抜き、動きに合わせて�
 1. **Mac向けのAstra版をWindowsで動かす。** 元の経路ではRVMがMetalを必要とし、推論が完了しないと `Present()` に映像が届かず、Gameビューに何も描かれませんでした。まず入力と描画の経路を切り分け、最終的にWindowsではONNX RuntimeでRVMとMoveNetを実行する構成にしました。macOSではCore MLとMetalの経路を維持しています。
 2. **映像が映るだけで終わらせず、元の80種類を描画する。** 入力の直接コピーを成功とせず、人物マスク、輪郭の距離場、過去フレーム、姿勢情報を使う演出を確認しました。たとえばNewsprintは明暗、Topographyは輪郭、Afterimageは履歴を使います。推論の合間にも描画を続け、ビートとアニメーションを進めます。
 3. **ブランチを切り替えずに全作品を選ぶ。** Astra 80種類にOpus 43種類とSonnet 35種類を統合。共通の入力、人物認識、時計を使い、個別選択とShuffleの両方に対応しました。
-4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182、Matsuriで190、Workshopで198種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
+4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182、Matsuriで190、Workshopで198、Dinerで206種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
 
 ## Windowsで起動する
 
@@ -27,7 +27,7 @@ cd exmod
 
 1. セットアップが終わったらUnity Hubでプロジェクトを開き、パッケージの読み込みを待ちます。
 2. `Assets/Main.unity` を開いて再生し、カメラへのアクセスを許可します。動画を使う場合は再生前にMP4を `Assets/StreamingAssets/` に置きます。
-3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Workshop** を選びます。
+3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Diner** を選びます。
 
 [セットアップ](Windows/setup.ps1)は `Library/InferenceEnv` に仮想環境を作成し、[RVM MobileNetV3](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) と [MoveNet Lightning](https://huggingface.co/Xenova/movenet-singlepose-lightning) を取得します。`Library` を削除した場合は再実行してください。
 
@@ -37,7 +37,7 @@ cd exmod
 
 ## 演出を選ぶ
 
-**All editions** で全198枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
+**All editions** で全206枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
 
 | 番号 | カテゴリ | 数 | 代表例 |
 |---|---|---:|---|
@@ -49,10 +49,24 @@ cd exmod
 | 175–182 | [Codex / Atelier](Assets/Demo/Prints/Atelier.hlsl) | 8 | 劇場、宇宙服、砂の粒子、招き猫 |
 | 183–190 | [Codex / Matsuri](Assets/Demo/Prints/Matsuri.hlsl) | 8 | 花火、鯉のぼり、折り鶴、花筏 |
 | 191–198 | [Codex / Workshop](Assets/Demo/Prints/Workshop.hlsl) | 8 | 歯車、電子回路、砂鉄、風洞 |
+| 199–206 | [Codex / Diner](Assets/Demo/Prints/Diner.hlsl) | 8 | 目玉焼き、ラテアート、回転寿司、ジェラート |
 
 原作の異なるブランチにある同名・同テーマの別実装も個別に数えています。無音の内部時計は120 BPMで、4分音符ごとに切り替わります。**Output** のInspectorで裏拍の切り替え確率（Offbeat Chance、初期値35%）とAstraの配色変更確率（Palette Chance、初期値32%）を調整できます。
 
-## 新作 Workshop
+## 新作 Diner
+
+| 番号 | 演出 | 見どころ |
+|---|---|---|
+| 199 | SunnySide | フライパンで揺れる目玉焼きの黄身に顔が映る |
+| 200 | LatteArt | コーヒーの泡が人物の明暗を描き、カップの縁で葉模様が波打つ |
+| 201 | Popcorn | 赤白の容器からポップコーンが弧を描いて飛び出す |
+| 202 | Honeycomb | 琥珀色の蜂の巣を背景にミツバチが人物の前を飛び回る |
+| 203 | SodaPop | ストローを挿したソーダの中で、人物が揺れながら気泡に包まれる |
+| 204 | SushiBar | サーモンと玉子の握りが上下のレーンを逆方向に流れる |
+| 205 | Gelato | チェリーを載せた三段アイスの一番上に顔が現れる |
+| 206 | PizzaSpin | 回転するピザの各ピースが人物像を分割しながら開閉する |
+
+## Workshop
 
 | 番号 | 演出 | 見どころ |
 |---|---|---|
@@ -91,14 +105,41 @@ cd exmod
 | 181 | Marbling | 顔の明暗に沿って色の層が流れ、マーブル模様を作る |
 | 182 | Maneki | 動く猫耳、ひげ、金の鈴を重ねる招き猫風の演出 |
 
-## 描画の仕組みと検証範囲
+## カメラからGameビューまで、誰が何を描くのか
+
+**演出の絵を作るのはGPU上のシェーダーです。** [OutputDisplay.Render()](Assets/Demo/OutputDisplay.cs) が使う演出を決め、完成した画像を [DemoView.SetImage()](Assets/Demo/DemoView.cs) がUnityのUI Toolkitに渡します。人物認識は、どの画素が人物か、顔や手がどこにあるかを調べる役目です。
+
+```text
+Webカメラ / MP4
+  ↓ DemoInput.TryGetFrame → DemoController.Update
+PresentationPipeline.Tick
+  ↓ RVM → 人物の透明度    MoveNet → 顔・肩・手首などの座標
+OutputDisplay.Present → 最新の人物映像を保持
+  ↓
+OutputDisplay.Render → 固定選択またはBeatSequenceで演出を決定
+  ↓ GPUで描画
+CompositeTexture → DemoController → DemoView.SetImage
+  ↓
+UI Toolkit の Image → Gameビュー
+```
+
+[DemoController](Assets/Demo/DemoController.cs) は入力プレビューと演出用の映像を別々に扱います。[PresentationPipeline](Assets/Demo/PresentationPipeline.cs) は推論結果が届いたときに映像を更新し、その合間にも直近の映像を使って描画を進めます。これが、カメラの前で静止していても泡や花火が動く理由です。
+
+### 例・200番 LatteArt を描くまで
+
+1. Dinerの先頭は199番です。200番を選ぶと、C#は0から数えたパス番号1を使います。
+2. [Diner.shader](Assets/Demo/Resources/Diner.shader) の `Name "LatteArt"` が、共通の頂点処理 [VertPrint](Assets/Demo/Prints/Screen.hlsl) と画素ごとの処理 [FragLatteArt](Assets/Demo/Prints/Diner.hlsl) を指定します。
+3. `Graphics.Blit` が人物映像を `_MainTex` として渡します。GPUは各画素で人物の明暗と透明度から泡の色を決め、時間で葉模様を動かし、結果を `_compositeTexture` に書き込みます。**絵柄を変えたいときは FragLatteArt を編集します。**
+4. `CompositeTexture` は選択中の出力を返す窓口です。Astraは [Exmod.shader](Assets/Demo/Exmod.shader)、Codex各版はカテゴリ別のシェーダーを使います。OpusとSonnetはそれぞれ専用の描画処理が作った出力を返します。どの版も最後は `_compositeImage.image` に渡されます。
+
+## 実行環境と検証範囲
 
 [WindowsInference.cs](Assets/Demo/WindowsInference.cs) は640×360のフレームを標準入出力で[ローカルのPythonプロセス](Windows/inference.py)とやり取りします。CPUで人物のアルファマスクと17点の姿勢を推定し、[PresentationPipeline](Assets/Demo/PresentationPipeline.cs) と [OutputDisplay](Assets/Demo/OutputDisplay.cs) が描画を進めます。カメラ映像を外部の推論サービスには送信しません。
 
-統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。Nocturne、Signal、Atelier、Matsuriもそれぞれ追加時にライブ映像で検証しました。
+統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。Nocturne、Signal、Atelier、Matsuri、Workshopもそれぞれ追加時にライブ映像で検証しました。
 
-WorkshopはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は198種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
+DinerはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は206種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
 
 ## 演出を追加するには
 
-Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Workshop.shader](Assets/Demo/Resources/Workshop.shader) にパスを追加します。
+Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Diner.shader](Assets/Demo/Resources/Diner.shader) にパスを追加します。
