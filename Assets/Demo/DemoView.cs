@@ -114,7 +114,7 @@ public sealed class DemoView : MonoBehaviour
         _effectDropdown = root.Q<DropdownField>("effectDropdown");
         _bankDropdown = root.Q<DropdownField>("bankDropdown");
         var banks = new List<string>();
-        foreach (var name in new[] { "All editions", "GPT-6.3 Astra", "Claude Opus 5.6", "Claude Sonnet 5.6", "Codex / Nocturne", "Codex / Signal", "Codex / Atelier" })
+        foreach (var name in new[] { "All editions", "GPT-6.3 Astra", "Claude Opus 5.6", "Claude Sonnet 5.6", "Codex / Nocturne", "Codex / Signal", "Codex / Atelier", "Codex / Matsuri" })
             banks.Add($"{name}  ·  {_display.Count(banks.Count)}");
         _bankDropdown.choices = banks;
         _bankDropdown.SetValueWithoutNotify(banks[_display.Bank]);

@@ -1,8 +1,8 @@
-# Exmod ｜ 人物の動きで遊ぶ182種類の映像エフェクト
+# Exmod ｜ 人物の動きで遊ぶ190種類の映像エフェクト
 
 **日本語** · [English](README.en.md)
 
-WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作24種類を追加しました。
+WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作32種類を追加しました。
 
 > **光の点滅にご注意ください。** Shuffleでは高コントラストの映像が短い間隔で切り替わります。
 
@@ -13,7 +13,7 @@ WebカメラやMP4の人物を背景から切り抜き、動きに合わせて�
 1. **Mac向けのAstra版をWindowsで動かす。** 元の経路ではRVMがMetalを必要とし、推論が完了しないと `Present()` に映像が届かず、Gameビューに何も描かれませんでした。まず入力と描画の経路を切り分け、最終的にWindowsではONNX RuntimeでRVMとMoveNetを実行する構成にしました。macOSではCore MLとMetalの経路を維持しています。
 2. **映像が映るだけで終わらせず、元の80種類を描画する。** 入力の直接コピーを成功とせず、人物マスク、輪郭の距離場、過去フレーム、姿勢情報を使う演出を確認しました。たとえばNewsprintは明暗、Topographyは輪郭、Afterimageは履歴を使います。推論の合間にも描画を続け、ビートとアニメーションを進めます。
 3. **ブランチを切り替えずに全作品を選ぶ。** Astra 80種類にOpus 43種類とSonnet 35種類を統合。共通の入力、人物認識、時計を使い、個別選択とShuffleの両方に対応しました。
-4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
+4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182、Matsuriで190種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
 
 ## Windowsで起動する
 
@@ -27,7 +27,7 @@ cd exmod
 
 1. セットアップが終わったらUnity Hubでプロジェクトを開き、パッケージの読み込みを待ちます。
 2. `Assets/Main.unity` を開いて再生し、カメラへのアクセスを許可します。動画を使う場合は再生前にMP4を `Assets/StreamingAssets/` に置きます。
-3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Atelier** を選びます。
+3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Matsuri** を選びます。
 
 [セットアップ](Windows/setup.ps1)は `Library/InferenceEnv` に仮想環境を作成し、[RVM MobileNetV3](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) と [MoveNet Lightning](https://huggingface.co/Xenova/movenet-singlepose-lightning) を取得します。`Library` を削除した場合は再実行してください。
 
@@ -37,7 +37,7 @@ cd exmod
 
 ## 演出を選ぶ
 
-**All editions** で全182枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
+**All editions** で全190枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
 
 | 番号 | カテゴリ | 数 | 代表例 |
 |---|---|---:|---|
@@ -47,10 +47,24 @@ cd exmod
 | 159–166 | [Codex / Nocturne](Assets/Demo/Prints/Nocturne.hlsl) | 8 | オーロラ、ステンドグラス、手首から走る稲妻 |
 | 167–174 | [Codex / Signal](Assets/Demo/Prints/Signal.hlsl) | 8 | 文字端末、都市の二重露光、星座 |
 | 175–182 | [Codex / Atelier](Assets/Demo/Prints/Atelier.hlsl) | 8 | 劇場、宇宙服、砂の粒子、招き猫 |
+| 183–190 | [Codex / Matsuri](Assets/Demo/Prints/Matsuri.hlsl) | 8 | 花火、鯉のぼり、折り鶴、花筏 |
 
 原作の異なるブランチにある同名・同テーマの別実装も個別に数えています。無音の内部時計は120 BPMで、4分音符ごとに切り替わります。**Output** のInspectorで裏拍の切り替え確率（Offbeat Chance、初期値35%）とAstraの配色変更確率（Palette Chance、初期値32%）を調整できます。
 
-## 新作 Atelier
+## 新作 Matsuri
+
+| 番号 | 演出 | 見どころ |
+|---|---|---|
+| 183 | Hanabi | 夜空に色とりどりの花火が開き、人物の輪郭が金色に光る |
+| 184 | Koinobori | 鱗模様の鯉のぼりが人物の左右で風を受ける |
+| 185 | Daruma | 身体の動きに追従する赤いだるまの顔に自分が映る |
+| 186 | Seigaiha | 藍と青緑の青海波が、朱と墨で描いた人物の後ろでうねる |
+| 187 | Chochin | 二重に連なる提灯が揺れ、人物を暖色で縁取る |
+| 188 | Orizuru | 折り目に明暗をつけた紅白の折り鶴が羽ばたく |
+| 189 | Shoji | 障子の向こうを光が移動し、人物の影が和紙に浮かぶ |
+| 190 | Hanaikada | 桜の花びらが舞い、水面に映る人物が波で揺れる |
+
+## Atelier
 
 | 番号 | 演出 | 見どころ |
 |---|---|---|
@@ -67,10 +81,10 @@ cd exmod
 
 [WindowsInference.cs](Assets/Demo/WindowsInference.cs) は640×360のフレームを標準入出力で[ローカルのPythonプロセス](Windows/inference.py)とやり取りします。CPUで人物のアルファマスクと17点の姿勢を推定し、[PresentationPipeline](Assets/Demo/PresentationPipeline.cs) と [OutputDisplay](Assets/Demo/OutputDisplay.cs) が描画を進めます。カメラ映像を外部の推論サービスには送信しません。
 
-統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。NocturneとSignalもそれぞれ追加時にライブ映像で検証しました。
+統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。Nocturne、Signal、Atelierもそれぞれ追加時にライブ映像で検証しました。
 
-AtelierはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は182種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
+MatsuriはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は190種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
 
 ## 演出を追加するには
 
-Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Atelier.shader](Assets/Demo/Resources/Atelier.shader) にパスを追加します。
+Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Matsuri.shader](Assets/Demo/Resources/Matsuri.shader) にパスを追加します。
