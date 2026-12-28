@@ -1,3 +1,6 @@
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+#define WINDOWS_INFERENCE
+#endif
 using MoveNet.CoreML;
 using Rvm.CoreML;
 using UnityEngine;
@@ -19,12 +22,19 @@ public sealed class PresentationPipeline : MonoBehaviour
     bool _awaitingPose;
     string _handledInferenceError;
     string _handledPoseError;
+#if WINDOWS_INFERENCE
+    WindowsInference _windows;
+#endif
 
     internal void Initialize(OutputDisplay display)
     {
         _generator = GetComponent<MatteGenerator>();
         _detector = GetComponent<PoseDetector>();
         _display = display;
+#if WINDOWS_INFERENCE
+        _generator.enabled = _detector.enabled = false;
+        _windows = new WindowsInference();
+#endif
         _handledInferenceError = null;
         _handledPoseError = null;
         ResetSynchronization();
@@ -32,6 +42,10 @@ public sealed class PresentationPipeline : MonoBehaviour
 
     internal void Release()
     {
+#if WINDOWS_INFERENCE
+        _windows?.Dispose();
+        _windows = null;
+#endif
         _pendingFrame = null;
         _generator = null;
         _detector = null;
@@ -49,6 +63,21 @@ public sealed class PresentationPipeline : MonoBehaviour
     }
 
     internal void Tick()
+    {
+#if WINDOWS_INFERENCE
+        var previous = RenderTexture.active;
+        try
+        {
+            _windows.Tick(ref _pendingFrame, _display);
+            _display.Render();
+        }
+        finally { RenderTexture.active = previous; }
+#else
+        TickCoreML();
+#endif
+    }
+
+    void TickCoreML()
     {
         if (HandleInferenceError()) return;
 
@@ -87,8 +116,12 @@ public sealed class PresentationPipeline : MonoBehaviour
 
     internal void ResetSynchronization(bool loop = false)
     {
+#if WINDOWS_INFERENCE
+        _windows.Reset();
+#else
         _generator.Reset();
         _detector.ResetTracking();
+#endif
         _pendingFrame = null;
         _awaitingPose = false;
         _awaitingMatte = false;

@@ -16,7 +16,7 @@ public sealed class OutputDisplay : MonoBehaviour
     [SerializeField, HideInInspector] Shader _compositeShader = null;
     [SerializeField, HideInInspector] Shader _contourShader = null;
 
-    Material _material;
+    Material _material, _nocturne, _signal;
     ContourField _contours;
     bool[] _needsContours;
     readonly PictureHistory _history = new();
@@ -26,16 +26,69 @@ public sealed class OutputDisplay : MonoBehaviour
     BeatSequence _sequence;
     double _epoch;
 
-    internal int SelectedEffect { get; set; } = -1;
-    internal int EffectCount => _material.passCount;
-    internal string EffectName(int index) => _material.GetPassName(index);
+    GameObject _directors;
+    Exmod.EffectDirector _opus;
+    Exmod.SubjectTracker _tracker;
+    EffectDirector _sonnet;
+    PoseTracker _pose;
+    FrameProcessor _frame;
+    int _lastPass = -1;
+    double _lastBeat = -1;
+    Texture _visible;
 
-    internal Texture CompositeTexture => _compositeTexture;
+    internal int Bank { get; private set; }
+    internal int First(int bank) => bank switch
+    {
+        0 or 1 => 0,
+        2 => _material.passCount,
+        3 => _material.passCount + _opus.EffectCount,
+        4 => First(3) + _sonnet.EffectCount,
+        _ => First(4) + _nocturne.passCount
+    };
+    internal int Count(int bank) => bank switch
+    {
+        1 => _material.passCount,
+        2 => _opus.EffectCount,
+        3 => _sonnet.EffectCount,
+        4 => _nocturne.passCount,
+        5 => _signal.passCount,
+        _ => First(5) + _signal.passCount
+    };
+
+    internal void SelectBank(int bank)
+    {
+        Bank = bank;
+        SelectedEffect = -1;
+        _sequence = new BeatSequence(Count(bank));
+        _lastPass = -1;
+    }
+
+    internal int SelectedEffect { get; set; } = -1;
+    internal string EffectName(int index) =>
+        index < First(2) ? "Astra  /  " + _material.GetPassName(index) :
+        index < First(3) ? "Opus  /  " + _opus.EffectName(index - First(2)) :
+        index < First(4) ? "Sonnet  /  " + _sonnet.EffectName(index - First(3)) :
+        index < First(5) ? "Codex  /  " + _nocturne.GetPassName(index - First(4)) :
+                           "Signal  /  " + _signal.GetPassName(index - First(5));
+
+    internal Texture CompositeTexture => _visible;
 
     internal void Initialize()
     {
         _material = new Material(_compositeShader);
-        _sequence = new BeatSequence(_material.passCount);
+        _nocturne = new Material(Resources.Load<Shader>("Nocturne"));
+        _signal = new Material(Resources.Load<Shader>("Signal"));
+        _directors = new GameObject("Print directors");
+        _directors.transform.SetParent(transform, false);
+        _opus = _directors.AddComponent<Exmod.EffectDirector>();
+        _tracker = _directors.GetComponent<Exmod.SubjectTracker>();
+        _opus.Initialize();
+        _frame = _directors.AddComponent<FrameProcessor>();
+        _frame.Initialize();
+        _pose = _directors.AddComponent<PoseTracker>();
+        _sonnet = _directors.AddComponent<EffectDirector>();
+        _sonnet.Initialize(_frame, _pose);
+        SelectBank(0);
         _epoch = double.NaN;
         _contours = new ContourField(_contourShader);
         _needsContours = new bool[_material.passCount];
@@ -44,12 +97,31 @@ public sealed class OutputDisplay : MonoBehaviour
             _needsContours[i] = _compositeShader.FindPassTagValue(i, tag).name == "On";
     }
 
-    internal void Observe(ReadOnlySpan<Keypoint> pose, Vector2 scale) =>
+    internal void Observe(ReadOnlySpan<Keypoint> pose, Vector2 scale)
+    {
         _framing.Observe(pose, scale, Time.unscaledTimeAsDouble);
+        SharePose();
+    }
+
+    internal void ObserveWindows(byte[] joints)
+    {
+        _framing.ObserveWindows(joints, Time.unscaledTimeAsDouble);
+        SharePose();
+    }
+
+    void SharePose()
+    {
+        _pose.Observe(_framing.Pose);
+        _tracker.Observe(_framing.Pose);
+    }
 
     internal void Present(RenderTexture picture)
     {
         _picture = picture;
+        // All three banks consume the same upright, cropped RGB + matte.
+        // Keep tone and contour histories warm across cuts between banks.
+        _opus.Present(picture, picture);
+        _frame.Process(picture, picture);
         _contours.Invalidate();
         _history.Record(picture, _material, Time.unscaledTimeAsDouble);
         if (double.IsNaN(_epoch)) _epoch = Time.unscaledTimeAsDouble;
@@ -76,6 +148,40 @@ public sealed class OutputDisplay : MonoBehaviour
         var now = Time.unscaledTimeAsDouble;
         var time = now - _epoch;
         _sequence.Advance(time, OffbeatChance, PaletteChance);
+        var pass = SelectedEffect < 0 ? First(Bank) + _sequence.Pass : SelectedEffect;
+        var cut = pass != _lastPass || _sequence.Start != _lastBeat;
+        _lastPass = pass;
+        _lastBeat = _sequence.Start;
+        if (pass >= First(4))
+        {
+            // Keep the horizon level and leave space for foreground elements
+            // instead of cutting to a new close-up on every beat.
+            var bank = pass >= First(5) ? 5 : 4;
+            var print = bank == 5 ? _signal : _nocturne;
+            print.SetVector("_Crop", _framing.StableCrop(now));
+            print.SetVector("_Focus", _framing.Focus(now));
+            print.SetVector("_Hands", _framing.Hands(now));
+            print.SetFloat("_Clock", (float)time);
+            print.SetFloat("_Decay", _sequence.Decay);
+            print.SetTexture("_Distance", _contours.Get(_picture));
+            Graphics.Blit(_picture, _compositeTexture, print, pass - First(bank));
+            _visible = _compositeTexture;
+            return;
+        }
+        if (pass >= First(3))
+        {
+            if (cut) _sonnet.BeginShot(pass - First(3), time, _sequence.Duration);
+            _sonnet.Render(time);
+            _visible = _sonnet.Output;
+            return;
+        }
+        if (pass >= First(2))
+        {
+            _opus.Tick(pass - First(2), cut, time);
+            _visible = _opus.Output;
+            return;
+        }
+        _visible = _compositeTexture;
         var (ink, accent, paper) = _sequence.Colors;
         _material.SetColor("_Ink", ink);
         _material.SetColor("_Accent", accent);
@@ -86,7 +192,6 @@ public sealed class OutputDisplay : MonoBehaviour
         _material.SetVector("_Variation", _sequence.Variation);
         _material.SetFloat("_Decay", _sequence.Decay);
         _material.SetFloat("_Clock", (float)time);
-        var pass = SelectedEffect < 0 ? _sequence.Pass : SelectedEffect;
         if (_needsContours[pass])
             _material.SetTexture("_Distance", _contours.Get(_picture));
         Graphics.Blit(_picture, _compositeTexture, _material, pass);
@@ -97,8 +202,12 @@ public sealed class OutputDisplay : MonoBehaviour
         // Preserve the last picture across the decoder seek. A black
         // frame at the loop point reads as an extra, off-tempo cut.
         _history.Clear();
+        _opus.ResetSubject();
+        _frame.ResetHistory();
+        _pose.ResetTracking();
         if (loop) return;
         _picture = null;
+        _visible = null;
         _framing = new PortraitFraming();
         if (_compositeTexture == null) return;
         var previous = RenderTexture.active;
@@ -111,8 +220,15 @@ public sealed class OutputDisplay : MonoBehaviour
     {
         _picture = null;
         ReleaseTexture();
+        _visible = null;
+        _opus.Release();
+        _sonnet.Release();
+        _frame.Release();
+        Destroy(_directors);
         _history.Release();
         _contours.Release();
+        Destroy(_nocturne);
+        Destroy(_signal);
         Destroy(_material);
         _material = null;
     }

@@ -16,6 +16,7 @@ public sealed class DemoView : MonoBehaviour
     Image _inputImage;
     DropdownField _sourceDropdown;
     VisualElement _controls;
+    DropdownField _bankDropdown;
     DropdownField _effectDropdown;
     OutputDisplay _display;
     bool _showControls;
@@ -111,11 +112,14 @@ public sealed class DemoView : MonoBehaviour
 
         _controls = root.Q("controls");
         _effectDropdown = root.Q<DropdownField>("effectDropdown");
-        var effects = new List<string> { "Shuffle  ·  120 BPM" };
-        for (var i = 0; i < _display.EffectCount; i++)
-            effects.Add($"{i + 1:00}  ·  {_display.EffectName(i)}");
-        _effectDropdown.choices = effects;
-        _effectDropdown.SetValueWithoutNotify(effects[_display.SelectedEffect + 1]);
+        _bankDropdown = root.Q<DropdownField>("bankDropdown");
+        var banks = new List<string>();
+        foreach (var name in new[] { "All editions", "GPT-6.3 Astra", "Claude Opus 5.6", "Claude Sonnet 5.6", "Codex / Nocturne", "Codex / Signal" })
+            banks.Add($"{name}  ·  {_display.Count(banks.Count)}");
+        _bankDropdown.choices = banks;
+        _bankDropdown.SetValueWithoutNotify(banks[_display.Bank]);
+        _bankDropdown.RegisterValueChangedCallback(OnBankChanged);
+        BindEffects();
         _effectDropdown.RegisterValueChangedCallback(OnEffectChanged);
         _controls.style.display = _showControls || _compositeTexture == null ?
             DisplayStyle.Flex : DisplayStyle.None;
@@ -132,6 +136,8 @@ public sealed class DemoView : MonoBehaviour
     {
         if (_sourceDropdown != null)
             _sourceDropdown.UnregisterValueChangedCallback(OnSourceDropdownChanged);
+        _bankDropdown?.UnregisterValueChangedCallback(OnBankChanged);
+        _bankDropdown = null;
         if (_effectDropdown != null)
             _effectDropdown.UnregisterValueChangedCallback(OnEffectChanged);
         _compositeImage?.UnregisterCallback<ClickEvent>(OnImageClick);
@@ -159,8 +165,27 @@ public sealed class DemoView : MonoBehaviour
         _controls.style.display = _showControls ? DisplayStyle.Flex : DisplayStyle.None;
     }
 
+    void BindEffects()
+    {
+        var bank = _display.Bank;
+        var effects = new List<string> { "Shuffle  ·  120 BPM" };
+        var first = _display.First(bank);
+        for (int i = 0; i < _display.Count(bank); i++)
+            effects.Add($"{i + 1:00}  ·  {_display.EffectName(first + i)}");
+        _effectDropdown.choices = effects;
+        var selected = _display.SelectedEffect;
+        _effectDropdown.SetValueWithoutNotify(effects[selected < 0 ? 0 : selected - first + 1]);
+    }
+
+    void OnBankChanged(ChangeEvent<string> change)
+    {
+        _display.SelectBank(_bankDropdown.index);
+        BindEffects();
+    }
+
     void OnEffectChanged(ChangeEvent<string> change) =>
-        _display.SelectedEffect = _effectDropdown.index - 1;
+        _display.SelectedEffect = _effectDropdown.index == 0 ? -1 :
+            _display.First(_display.Bank) + _effectDropdown.index - 1;
 
     void OnSourceDropdownChanged(ChangeEvent<string> change)
     {

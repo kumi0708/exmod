@@ -13,7 +13,15 @@ sealed class PortraitFraming
     float _span;
     Hand _left, _right;
 
-    static Vector2 Map(Keypoint key, Vector2 scale) =>
+    // MoveNet's public Keypoint has an internal constructor. Both backends
+    // use the same framing logic after conversion to bottom-up picture UVs.
+    struct Joint
+    {
+        public Vector2 Position;
+        public float Confidence;
+    }
+
+    static Vector2 Map(Joint key, Vector2 scale) =>
         (key.Position - Vector2.one * 0.5f) * scale + Vector2.one * 0.5f;
 
     struct Hand
@@ -21,7 +29,7 @@ sealed class PortraitFraming
         Vector2 _point;
         float _weight;
 
-        public void Update(Keypoint key, Vector2 scale, float follow)
+        public void Update(Joint key, Vector2 scale, float follow)
         {
             var p = Map(key, scale);
             var visible = key.Confidence > 0.24f && p.x >= 0 && p.x <= 1 &&
@@ -34,10 +42,39 @@ sealed class PortraitFraming
             Vector2.Lerp(fallback, _point, tracking * _weight);
     }
 
+    public Vector3[] Pose { get; } = new Vector3[17];
+
     double _lastSeen = double.NegativeInfinity;
 
     public void Observe(ReadOnlySpan<Keypoint> points, Vector2 scale, double time)
     {
+        Span<Joint> joints = stackalloc Joint[17];
+        for (int i = 0; i < joints.Length; i++)
+            joints[i] = new Joint { Position = points[i].Position, Confidence = points[i].Confidence };
+        Observe(joints, scale, time);
+    }
+
+    public void ObserveWindows(byte[] data, double time)
+    {
+        Span<Joint> joints = stackalloc Joint[17];
+        for (int i = 0; i < joints.Length; i++)
+        {
+            int offset = i * 12;
+            joints[i].Position = new Vector2(BitConverter.ToSingle(data, offset),
+                                             BitConverter.ToSingle(data, offset + 4));
+            joints[i].Confidence = BitConverter.ToSingle(data, offset + 8);
+        }
+        Observe(joints, Vector2.one, time);
+    }
+
+    void Observe(ReadOnlySpan<Joint> points, Vector2 scale, double time)
+    {
+        for (int i = 0; i < Pose.Length; i++)
+        {
+            Vector3 p = Map(points[i], scale);
+            p.z = points[i].Confidence;
+            Pose[i] = p;
+        }
         var face = Vector2.zero;
         var shoulders = Vector2.zero;
         var faceWeight = 0f;
@@ -94,6 +131,15 @@ sealed class PortraitFraming
 
     float Lost(double time) =>
         Mathf.SmoothStep(0, 1, (float)(time - _lastSeen - 0.18) * 4);
+
+    public Vector4 StableCrop(double time)
+    {
+        var size = Mathf.Lerp(Mathf.Clamp(_span + .08f, .54f, 1), 1, Lost(time));
+        var center = Focus(time) - Vector2.up * (.06f * size);
+        float half = size * .5f;
+        return new Vector4(Mathf.Clamp(center.x, half, 1 - half),
+                           Mathf.Clamp(center.y, half, 1 - half), size, size);
+    }
 
     public Vector4 Crop(BeatSequence beat, double time)
     {

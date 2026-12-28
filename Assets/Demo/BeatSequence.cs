@@ -15,6 +15,8 @@ sealed class BeatSequence
     double _start;
     int _palette = -1;
 
+    public double Start => _start;
+    public double Duration => _next - _start;
     public int Pass { get; private set; } = -1;
     public Vector4 Variation { get; private set; }
     public Vector2 Offset { get; private set; }

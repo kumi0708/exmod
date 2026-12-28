@@ -16,8 +16,8 @@ float _Jump;
 
 void VertBlit(float4 position : POSITION,
               float2 texCoord : TEXCOORD0,
-              out float4 outPosition : SV_Position,
-              out float2 uv : TEXCOORD0)
+              out float2 uv : TEXCOORD0,
+              out float4 outPosition : SV_Position)
 {
     outPosition = UnityObjectToClipPos(position);
     uv = texCoord;

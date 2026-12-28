@@ -16,8 +16,8 @@ static const float Tau = 6.283185307;
 // Work in picture heights so a disk stays round at every framing.
 void VertPrint(float4 position : POSITION,
                float2 texCoord : TEXCOORD0,
-               out float4 outPosition : SV_Position,
-               out float2 p : TEXCOORD0)
+               out float2 p : TEXCOORD0,
+               out float4 outPosition : SV_Position)
 {
     outPosition = UnityObjectToClipPos(position);
     p = (texCoord - 0.5) * float2(Aspect, 1);

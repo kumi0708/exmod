@@ -28,3 +28,12 @@ Desktop.ini
 # Demo videos
 /Assets/StreamingAssets/*.mp4
 /Assets/StreamingAssets/*.mp4.meta
+
+# Local player builds and camera captures
+/Builds/
+/AllPrints/
+/LiveAudit/
+/Nocturne/
+/NocturneLive/
+/SignalLive/
+/*-8.zip
