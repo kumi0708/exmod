@@ -1,8 +1,8 @@
-# Exmod ｜ 人物の動きで遊ぶ214種類の映像エフェクト
+# Exmod ｜ 人物の動きで遊ぶ222種類の映像エフェクト
 
 **日本語** · [English](README.en.md)
 
-WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作56種類を追加しました。
+WebカメラやMP4の人物を背景から切り抜き、動きに合わせて映像を描き替えるUnityプロジェクトです。好きな演出を固定したり、120 BPMで自動的に切り替えたりできます。[keijiro/exmod](https://github.com/keijiro/exmod) の3ブランチをひとつにまとめ、Windowsの人物認識と新作64種類を追加しました。
 
 > **光の点滅にご注意ください。** Shuffleでは高コントラストの映像が短い間隔で切り替わります。
 
@@ -36,7 +36,7 @@ UI Toolkit の Image → Gameビュー
 | 1–80 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | [Exmod.shader](Assets/Demo/Exmod.shader) のパスと [Prints](Assets/Demo/Prints) の関数 |
 | 81–123 | [Opus の EffectDirector.Tick](Assets/Opus/EffectDirector.cs) | [Opus のシェーダー](Assets/Opus/Resources/Opus/Shaders) で作業用画像を描き、出力に転送 |
 | 124–158 | [Sonnet の EffectDirector.Render](Assets/Demo/Sonnet/EffectDirector.cs) | [Sonnet のシェーダー](Assets/Demo/Sonnet/Resources/Sonnet) で出力に描画 |
-| 159–214 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | [Resources](Assets/Demo/Resources) のカテゴリ名と同じ `.shader` から [Prints](Assets/Demo/Prints) の同名の `.hlsl` を呼び出す |
+| 159–222 | [OutputDisplay.Render](Assets/Demo/OutputDisplay.cs) | [Resources](Assets/Demo/Resources) のカテゴリ名と同じ `.shader` から [Prints](Assets/Demo/Prints) の同名の `.hlsl` を呼び出す |
 
 ### 例・200番 LatteArt を描くまで
 
@@ -52,7 +52,7 @@ UI Toolkit の Image → Gameビュー
 1. **Mac向けのAstra版をWindowsで動かす。** 元の経路ではRVMがMetalを必要とし、推論が完了しないと `Present()` に映像が届かず、Gameビューに何も描かれませんでした。まず入力と描画の経路を切り分け、最終的にWindowsではONNX RuntimeでRVMとMoveNetを実行する構成にしました。macOSではCore MLとMetalの経路を維持しています。
 2. **映像が映るだけで終わらせず、元の80種類を描画する。** 入力の直接コピーを成功とせず、人物マスク、輪郭の距離場、過去フレーム、姿勢情報を使う演出を確認しました。たとえばNewsprintは明暗、Topographyは輪郭、Afterimageは履歴を使います。推論の合間にも描画を続け、ビートとアニメーションを進めます。
 3. **ブランチを切り替えずに全作品を選ぶ。** Astra 80種類にOpus 43種類とSonnet 35種類を統合。共通の入力、人物認識、時計を使い、個別選択とShuffleの両方に対応しました。
-4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182、Matsuriで190、Workshopで198、Dinerで206、Arenaで214種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
+4. **既存の順番を保ち、独自の演出を8種類ずつ追加する。** 158種類からNocturneで166、Signalで174、Atelierで182、Matsuriで190、Workshopで198、Dinerで206、Arenaで214、Voyageで222種類へ拡張しました。新作はライブカメラで確認し、各セットのコンタクトシートを作成しました。撮影画像は公開リポジトリに含めていません。
 
 ## Windowsで起動する
 
@@ -66,7 +66,7 @@ cd exmod
 
 1. セットアップが終わったらUnity Hubでプロジェクトを開き、パッケージの読み込みを待ちます。
 2. `Assets/Main.unity` を開いて再生し、カメラへのアクセスを許可します。動画を使う場合は再生前にMP4を `Assets/StreamingAssets/` に置きます。
-3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Arena** を選びます。
+3. 映像をクリックして操作パネルを表示し、入力、カテゴリ、演出の順で選びます。最新作を試すには **Codex / Voyage** を選びます。
 
 [セットアップ](Windows/setup.ps1)は `Library/InferenceEnv` に仮想環境を作成し、[RVM MobileNetV3](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) と [MoveNet Lightning](https://huggingface.co/Xenova/movenet-singlepose-lightning) を取得します。`Library` を削除した場合は再実行してください。
 
@@ -76,7 +76,7 @@ cd exmod
 
 ## 演出を選ぶ
 
-**All editions** で全214枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
+**All editions** で全222枠、各カテゴリでその中の演出だけを選べます。最後のメニューで演出名を選ぶと固定され、**Shuffle** に戻すと自動で切り替わります。入力は記憶され、カテゴリを変えると演出の順番がリセットされます。
 
 | 番号 | カテゴリ | 数 | 代表例 |
 |---|---|---:|---|
@@ -90,10 +90,24 @@ cd exmod
 | 191–198 | [Codex / Workshop](Assets/Demo/Prints/Workshop.hlsl) | 8 | 歯車、電子回路、砂鉄、風洞 |
 | 199–206 | [Codex / Diner](Assets/Demo/Prints/Diner.hlsl) | 8 | 目玉焼き、ラテアート、回転寿司、ジェラート |
 | 207–214 | [Codex / Arena](Assets/Demo/Prints/Arena.hlsl) | 8 | テニス、ボウリング、バスケットボール、水泳 |
+| 215–222 | [Codex / Voyage](Assets/Demo/Prints/Voyage.hlsl) | 8 | 気球、ピラミッド、灯台、蒸気機関車 |
 
 原作の異なるブランチにある同名・同テーマの別実装も個別に数えています。無音の内部時計は120 BPMで、4分音符ごとに切り替わります。**Output** のInspectorで裏拍の切り替え確率（Offbeat Chance、初期値35%）とAstraの配色変更確率（Palette Chance、初期値32%）を調整できます。
 
-## 新作 Arena
+## 新作 Voyage
+
+| 番号 | 演出 | 見どころ | 編集する関数 |
+|---|---|---|---|
+| 215 | BalloonFest | 朝焼けの空を色とりどりの気球が人物の前後で上下する | [`FragBalloonFest`](Assets/Demo/Prints/Voyage.hlsl#L35) |
+| 216 | Giza | 陽炎で揺れるピラミッドと砂丘の間に人物が浮かぶ | [`FragGiza`](Assets/Demo/Prints/Voyage.hlsl#L50) |
+| 217 | Cableway | 雪山を背景に赤と黄のゴンドラがすれ違う | [`FragCableway`](Assets/Demo/Prints/Voyage.hlsl#L71) |
+| 218 | Beacon | 灯台の光が海と人物の上を往復する | [`FragBeacon`](Assets/Demo/Prints/Voyage.hlsl#L96) |
+| 219 | Airliner | 飛行機の窓に人物が映り、翼の向こうに雲が流れる | [`FragAirliner`](Assets/Demo/Prints/Voyage.hlsl#L113) |
+| 220 | IceShelf | 氷の上でペンギンの群れが体を揺らす | [`FragIceShelf`](Assets/Demo/Prints/Voyage.hlsl#L133) |
+| 221 | SteamRail | 夕暮れの人物の手前を蒸気機関車が煙を上げて走る | [`FragSteamRail`](Assets/Demo/Prints/Voyage.hlsl#L153) |
+| 222 | PalmBeach | ヤシの葉が揺れ、海面に夕日がきらめく | [`FragPalmBeach`](Assets/Demo/Prints/Voyage.hlsl#L182) |
+
+## Arena
 
 | 番号 | 演出 | 見どころ | 編集する関数 |
 |---|---|---|---|
@@ -164,10 +178,10 @@ cd exmod
 
 [WindowsInference.cs](Assets/Demo/WindowsInference.cs) は640×360のフレームを標準入出力で[ローカルのPythonプロセス](Windows/inference.py)とやり取りします。CPUで人物のアルファマスクと17点の姿勢を推定し、[PresentationPipeline](Assets/Demo/PresentationPipeline.cs) と [OutputDisplay](Assets/Demo/OutputDisplay.cs) が描画を進めます。カメラ映像を外部の推論サービスには送信しません。
 
-統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。Nocturne、Signal、Atelier、Matsuri、Workshop、Dinerもそれぞれ追加時にライブ映像で検証しました。
+統合時にはAstra・Opus・Sonnetの158枠の選択と出力を確認しました。Nocturne、Signal、Atelier、Matsuri、Workshop、Diner、Arenaもそれぞれ追加時にライブ映像で検証しました。
 
-ArenaはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は214種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
+VoyageはWindows版Unity EditorのDirect3D 12でUnity CLIから8種類を個別に選択しました。実写の人物検出、入力との差、時間経過による画素変化、選択したシェーダーパスと表示用テクスチャの一致、浮動小数点出力の不正値を確認し、8種類すべてが合格しました。Shuffleでの切り替えも確認しました。この検証は222種類全件の再試験や、最新のStandaloneビルド、macOSでの試験を含みません。
 
 ## 演出を追加するには
 
-Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Arena.shader](Assets/Demo/Resources/Arena.shader) にパスを追加します。
+Astraの演出は `Assets/Demo/Prints` にフラグメント関数を置き、[Exmod.shader](Assets/Demo/Exmod.shader) に名前付きパスを追加します。距離場を使う場合は `Contours` タグを `On` にします。共通の座標変換は [Screen.hlsl](Assets/Demo/Prints/Screen.hlsl)、時計と配色は [BeatSequence.cs](Assets/Demo/BeatSequence.cs) にあります。既存番号を維持するなら末尾の [Voyage.shader](Assets/Demo/Resources/Voyage.shader) にパスを追加します。
